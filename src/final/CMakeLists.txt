@@ -10,14 +10,6 @@ endif()
 # Locate the ROS2 build system.
 find_package(ament_cmake REQUIRED)
 
-# Locate the ROS2 interface generation utilities.
-find_package(rosidl_default_generators REQUIRED)
-
-# Generate the custom ResNet18 classification service.
-rosidl_generate_interfaces(${PROJECT_NAME}
-  "srv/DetectArrow.srv"
-)
-
 # Install the corrected odometry node.
 install(PROGRAMS
   src/find_robot_pos.py
@@ -44,9 +36,6 @@ if(BUILD_TESTING)
   set(ament_cmake_cpplint_FOUND TRUE)
   ament_lint_auto_find_test_dependencies()
 endif()
-
-# Export the generated ROS2 service runtime dependencies.
-ament_export_dependencies(rosidl_default_runtime)
 
 # Register the ROS2 package.
 ament_package()
