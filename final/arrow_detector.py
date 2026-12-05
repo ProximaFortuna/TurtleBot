@@ -1,31 +1,53 @@
-# Take in camera data
-# If told to process image, then process image using resnet model and return a number 0-5 corresponding to which thing you saw.
 
 #!/usr/bin/env python3
 
 # Logan Purkiss and Mopel Kitele
+
+# Receive compressed camera images from the TurtleBot.
+# Perform ResNet18 inference upon receiving a classification request.
+# Return an integer corresponding to the detected sign.
+
 import os
+import time
 import numpy as np
 import cv2
 import rclpy
+
 from rclpy.node import Node
-from cv_bridge import CvBridge
 from sensor_msgs.msg import CompressedImage
-from std_msgs.msg import Float32
+from final.srv import DetectArrow
+
 from rclpy.qos import (
-QoSProfile,
-QoSDurabilityPolicy,
-QoSReliabilityPolicy,
-QoSHistoryPolicy
+    QoSProfile,
+    QoSDurabilityPolicy,
+    QoSReliabilityPolicy,
+    QoSHistoryPolicy
 )
+
 
 class ArrowDetector(Node):
 
     def __init__(self):
+
+        # Initialize the ROS2 node.
         super().__init__('arrow_detector')
 
-        self._bridge = CvBridge()
+        # Initialize the latest camera frame and reception timestamp.
+        self.current_frame = None
+        self.frame_timestamp = None
 
+        # Declare the maximum acceptable camera frame age in seconds.
+        self.declare_parameter('max_frame_age', 1.0)
+
+        # Retrieve the maximum frame age parameter.
+        self.max_frame_age = float(
+            self.get_parameter('max_frame_age').value
+        )
+
+        # Initialize ResNet18 once during node startup.
+        self.model = initialize_model()
+
+        # Configure QoS for low-latency camera image acquisition.
         image_qos = QoSProfile(
             reliability=QoSReliabilityPolicy.BEST_EFFORT,
             history=QoSHistoryPolicy.KEEP_LAST,
@@ -33,7 +55,7 @@ class ArrowDetector(Node):
             depth=1
         )
 
-        # Create a subscriber for the image topic
+        # Subscribe to compressed images transmitted by the TurtleBot.
         self.image_subscriber = self.create_subscription(
             CompressedImage,
             '/image_raw/compressed',
@@ -41,23 +63,31 @@ class ArrowDetector(Node):
             image_qos
         )
 
-        # Create a service for the number corresponding to the detected object
+        # Create the custom sign classification service.
         self.image_service = self.create_service(
-            Float32,
+            DetectArrow,
             '/detect_arrow',
             self.image_service_callback
         )
 
-        self.get_logger().info("ArrowDetector node has been started.")
+        # Confirm successful node and model initialization.
+        self.get_logger().info(
+            "ArrowDetector node has been started."
+        )
 
     def image_callback(self, msg):
-        # Convert the compressed image message to a numpy array
+
+        # Convert the compressed image message into a NumPy array.
         np_arr = np.frombuffer(msg.data, np.uint8)
+
+        # Decode the compressed image into a BGR image.
         frame = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
 
+        # Discard images that could not be decoded.
         if frame is None:
             return
 
+        # Store the latest successfully decoded camera frame.
         self.current_frame = frame
 
         # Display image feed
@@ -75,14 +105,22 @@ class ArrowDetector(Node):
     # 5 = goal sign (End)
     # 0 = nothing detected (Rerun? or do something idk)
     def image_service_callback(self, request, response):
-        if not hasattr(self, 'current_frame'):
+
+        # Default to an unsuccessful classification response.
+        response.class_id = -1
+        response.success = False
+
+        # Ensure that a camera image has been received.
+        if self.current_frame is None:
+
+            # Report that no camera image is available.
             self.get_logger().warn("No image received yet.")
-            response.data = 0.0
+
+            # Return the unsuccessful classification response.
             return response
 
-        # Process the current frame using the model
-        model = initialize_model()
-        prediction = predict(model, self.current_frame)
+        # Calculate the elapsed time since the latest image arrived.
+        frame_age = time.monotonic() - self.frame_timestamp
 
         # Return the prediction as a float
         response.data = float(prediction)
@@ -97,62 +135,123 @@ class ArrowDetector(Node):
         self.get_logger().info(f"Predicted class: {predicted_class}")
         return response
 
-#----------------------------------------------------------------------------------------------------------------------------------------------
 
-# initialize the model and return it
+# ----------------------------------------------------------------------
+# ResNet18 Model Initialization
+# ----------------------------------------------------------------------
+
 def initialize_model(model_path=None):
     """
-    Initialize and return your trained model.
-    You MUST modify this function to load and/or construct your model.
-    DO NOT change the function name or its input/output.
-    
+    Initialize and return the trained model.
+
     Args:
-        model_path: The path to your pretrained model file (if one is needed).
+        model_path: Path to the pretrained ONNX model file.
+
     Returns:
-        model: Your trained model.
+        model: The initialized neural network.
     """
 
+    # Resolve the default model path relative to this Python script.
     if model_path is None:
-        model_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'signs_resnet18.onnx')
+        model_path = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            'signs_resnet18.onnx'
+        )
 
+    # Load the pretrained ResNet18 ONNX model.
     model = cv2.dnn.readNetFromONNX(model_path)
 
+    # Return the initialized neural network.
     return model
 
-# Run model on a single image and return the predicted class label    
+
+# ----------------------------------------------------------------------
+# ResNet18 Image Classification
+# ----------------------------------------------------------------------
+
 def predict(model, image):
     """
-    Run inference on a single image using your model.
-    You MUST modify this function to perform prediction.
-    DO NOT change the function signature.
-    
+    Perform inference on a single image.
+
     Args:
-        model: The model object returned by initialize_model().
-        image: The input image (as a NumPy array) to classify.
-    
+        model: Model returned by initialize_model().
+        image: Input image represented as a NumPy array.
+
     Returns:
-        int: The predicted class label.
+        int: Predicted class label.
     """
 
-    mean = np.array([0.485, 0.456, 0.406], np.float32) # ImageNet normalization mean
-    std = np.array([0.229, 0.224, 0.225], np.float32) # ImageNet normalization std
-    W, H = 224, 168 # Width and Height of the input images for resnet18
-    img = cv2.cvtColor(cv2.resize(image, (W, H), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB) # Resize Image and put in RGB
-    blob = ((img.astype(np.float32) / 255.0 - mean) / std).transpose(2, 0, 1)[None] # Transform the data to what Resnet18 wants
+    # Define the ImageNet normalization mean.
+    mean = np.array([0.485, 0.456, 0.406], np.float32)
+
+    # Define the ImageNet normalization standard deviation.
+    std = np.array([0.229, 0.224, 0.225], np.float32)
+
+    # Define the ResNet18 input image dimensions.
+    W, H = 224, 168
+
+    # Resize the image and convert it from BGR to RGB.
+    img = cv2.cvtColor(
+        cv2.resize(
+            image,
+            (W, H),
+            interpolation=cv2.INTER_AREA
+        ),
+        cv2.COLOR_BGR2RGB
+    )
+
+    # Normalize the image and convert it from HWC to NCHW format.
+    blob = (
+        (img.astype(np.float32) / 255.0 - mean) / std
+    ).transpose(2, 0, 1)[None]
+
+    # Provide the preprocessed tensor to the neural network.
     model.setInput(blob)
+
+    # Perform inference and select the class with the highest score.
     prediction = int(np.argmax(model.forward()))
+
+    # Return the predicted integer classification.
     return prediction
 
+
+# ----------------------------------------------------------------------
+# ROS2 Node Execution
+# ----------------------------------------------------------------------
+
 def main(args=None):
+
+    # Initialize the ROS2 communication infrastructure.
     rclpy.init(args=args)
-    arrow_detector = ArrowDetector()
+
+    # Initialize the arrow detector reference.
+    arrow_detector = None
+
     try:
+
+        # Create the arrow detector and initialize ResNet18.
+        arrow_detector = ArrowDetector()
+
+        # Process incoming camera messages and service requests.
         rclpy.spin(arrow_detector)
+
     except KeyboardInterrupt:
+
+        # Allow graceful termination using Ctrl+C.
         pass
+
     finally:
-        arrow_detector.destroy_node()
-        rclpy.shutdown()
+
+        # Destroy the node if initialization was successful.
+        if arrow_detector is not None:
+            arrow_detector.destroy_node()
+
+        # Shut down the ROS2 communication infrastructure.
+        if rclpy.ok():
+            rclpy.shutdown()
+
 
 if __name__ == '__main__':
+
+    # Execute the main function.
     main()
