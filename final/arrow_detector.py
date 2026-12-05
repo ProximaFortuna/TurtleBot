@@ -60,6 +60,13 @@ class ArrowDetector(Node):
 
         self.current_frame = frame
 
+        # Display image feed
+        img = CvBridge().compressed_imgmsg_to_cv2(msg, "bgr8")
+        cv2.imshow("camera feed", img)
+		# Cause a slight delay so image is displayed
+        self._user_input=cv2.waitKey(50) #Use OpenCV keystroke grabber for delay.
+
+
     # If the service is called, process the current frame and return a number corresponding to the detected object
     # 1 = left arrow (Turn left 90)
     # 2 = right arrow (Turn right 90)
@@ -79,6 +86,15 @@ class ArrowDetector(Node):
 
         # Return the prediction as a float
         response.data = float(prediction)
+        predicted_class = {
+            0: "Nothing detected",
+            1: "Left arrow",
+            2: "Right arrow",
+            3: "U-turn arrow",
+            4: "Stop sign",
+            5: "Goal sign"
+        }.get(prediction, "Unknown class")
+        self.get_logger().info(f"Predicted class: {predicted_class}")
         return response
 
 #----------------------------------------------------------------------------------------------------------------------------------------------
