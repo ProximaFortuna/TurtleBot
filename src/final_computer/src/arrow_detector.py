@@ -18,6 +18,7 @@ QoSDurabilityPolicy,
 QoSReliabilityPolicy,
 QoSHistoryPolicy
 )
+from ament_index_python.packages import get_package_share_directory
 
 class ArrowDetector(Node):
 
@@ -26,7 +27,13 @@ class ArrowDetector(Node):
 
         self._bridge = CvBridge()
 
-        self.model = initialize_model()  # Initialize the model once during node initialization
+        model_path = os.path.join(
+            get_package_share_directory('final_computer'),
+            'model',
+            'signs_resnet18.onnx'
+        )
+
+        self.model = initialize_model(model_path)  # Initialize the model once during node initialization
 
         image_qos = QoSProfile(
             reliability=QoSReliabilityPolicy.BEST_EFFORT,
