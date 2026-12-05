@@ -86,7 +86,7 @@ class ArrowDetector(Node):
         model = self.model  # Use the initialized model
         prediction = predict(model, self.current_frame)
 
-        # Return the prediction as a float
+        # Return the prediction as an int
         response.number = int(prediction)
         predicted_class = {
             0: "Nothing detected",
