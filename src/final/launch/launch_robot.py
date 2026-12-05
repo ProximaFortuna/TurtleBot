@@ -1,3 +1,7 @@
+#!/usr/bin/env python3
+
+# Logan Purkiss and Mopel Kitele
+
 import os
 from launch import LaunchDescription
 from launch_ros.actions import Node
