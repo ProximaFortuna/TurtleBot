@@ -70,8 +70,7 @@ class ArrowDetector(Node):
         self.current_frame = frame
 
         # Display image feed
-        img = CvBridge().compressed_imgmsg_to_cv2(msg, "bgr8")
-        cv2.imshow("camera feed", img)
+        cv2.imshow("camera feed", frame)
 		# Cause a slight delay so image is displayed
         self._user_input=cv2.waitKey(50) #Use OpenCV keystroke grabber for delay.
 
