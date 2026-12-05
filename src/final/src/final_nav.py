@@ -4,9 +4,10 @@
 # Then recieve a number 0-5 corresponding to which thing you saw and execute the corresponding action. i.e. if left arrow turn left 90. If goal stop.
 # Once action is completed, go back to the first step and repeat.
 
-# 1 = left arrow
-# 2 = right arrow
-# 3 = u turn arrow
-# 4 = stop sign
-# 5 = goal sign
-# 0 = nothing detected
+# If the service is called, process the current frame and return a number corresponding to the detected object
+# 1 = left arrow (Turn left 90)
+# 2 = right arrow (Turn right 90)
+# 3 = u turn arrow (Turn left 180)
+# 4 = stop sign (Stop)
+# 5 = goal sign (End)
+# 0 = nothing detected (Rerun? or do something idk)

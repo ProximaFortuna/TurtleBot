@@ -61,12 +61,12 @@ class ArrowDetector(Node):
         self.current_frame = frame
 
     # If the service is called, process the current frame and return a number corresponding to the detected object
-    # 1 = left arrow
-    # 2 = right arrow
-    # 3 = u turn arrow
-    # 4 = stop sign
-    # 5 = goal sign
-    # 0 = nothing detected
+    # 1 = left arrow (Turn left 90)
+    # 2 = right arrow (Turn right 90)
+    # 3 = u turn arrow (Turn left 180)
+    # 4 = stop sign (Stop)
+    # 5 = goal sign (End)
+    # 0 = nothing detected (Rerun? or do something idk)
     def image_service_callback(self, request, response):
         if not hasattr(self, 'current_frame'):
             self.get_logger().warn("No image received yet.")
