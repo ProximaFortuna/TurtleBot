@@ -244,13 +244,13 @@ class FinalNav(Node):
                 self.next_request = now + self.p['classification_interval']
                 try:
                     response = future.result()
-                    valid = response is not None and response.success and 0 <= response.class_id <= 5
+                    valid = response is not None and 0 <= response.number <= 5
                 except Exception as error:
                     self.get_logger().warning(f'Classification failed: {error}')
                     valid = False
                 # Require consecutive successful, agreeing classifications.
                 if valid:
-                    label = int(response.class_id)
+                    label = int(response.number)
                     self.votes = self.votes + 1 if label == self.vote_class else 1
                     self.vote_class = label
                     self.get_logger().info(f'Class {label}: {self.votes}/{self.p["classification_votes"]} votes')
