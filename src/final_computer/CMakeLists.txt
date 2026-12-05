@@ -11,6 +11,24 @@ find_package(ament_cmake REQUIRED)
 # further dependencies manually.
 # find_package(<dependency> REQUIRED)
 
+
+install(PROGRAMS
+  src/arrow_detector.py
+  DESTINATION lib/${PROJECT_NAME}
+  RENAME arrow_detector
+)
+
+install(PROGRAMS
+  src/telemetry_logger.py
+  DESTINATION lib/${PROJECT_NAME}
+  RENAME telemetry_logger
+)
+
+# Install the ROS2 launch configurations.
+install(DIRECTORY launch
+  DESTINATION share/${PROJECT_NAME}/
+)
+
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
   # the following line skips the linter which checks for copyrights

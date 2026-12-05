@@ -4,7 +4,7 @@
 Logan Purkiss and Mopel Kitele
 
 Run only with a clear test area and an operator ready to stop the robot.
-The external arrow detector implements final/srv/DetectArrow.
+The external arrow detector implements interfaces/srv/ClassifyArrow.
 """
 import math
 import time
@@ -17,7 +17,7 @@ from rclpy.qos import qos_profile_sensor_data
 from geometry_msgs.msg import Point, Twist
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Int32, String
-from final.srv import DetectArrow
+from interfaces.srv import ClassifyArrow
 
 
 class State(Enum):
@@ -106,10 +106,10 @@ class FinalNav(Node):
         self.state_pub = self.create_publisher(String, '/navigation_state', 10)
         self.sign_pub = self.create_publisher(Int32, '/detected_sign', 10)
         # Create the remote ResNet18 service client without blocking startup.
-        self.client = self.create_client(DetectArrow, '/detect_arrow')
+        self.client = self.create_client(ClassifyArrow, '/classify_arrow')
         # Schedule the nonblocking navigation control loop.
         self.timer = self.create_timer(1.0 / self.p['control_hz'], self.tick)
-        self.get_logger().info('Waiting for LiDAR, odometry and /detect_arrow')
+        self.get_logger().info('Waiting for LiDAR, odometry and /classify_arrow')
 
     def scan_cb(self, msg):
         # Store the latest scan; geometry is processed in the timer callback.
@@ -280,7 +280,7 @@ class FinalNav(Node):
             return
         try:
             # Send the empty request to the external PC.
-            self.future = self.client.call_async(DetectArrow.Request())
+            self.future = self.client.call_async(ClassifyArrow.Request())
             self.request_time = now
         except Exception as error:
             self.get_logger().warning(f'Unable to dispatch inference: {error}')

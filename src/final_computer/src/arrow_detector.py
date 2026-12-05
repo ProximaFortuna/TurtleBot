@@ -11,7 +11,7 @@ import rclpy
 from rclpy.node import Node
 from cv_bridge import CvBridge
 from sensor_msgs.msg import CompressedImage
-from std_msgs.msg import Float32
+from interfaces.srv import ClassifyArrow
 from rclpy.qos import (
 QoSProfile,
 QoSDurabilityPolicy,
@@ -45,8 +45,8 @@ class ArrowDetector(Node):
 
         # Create a service for the number corresponding to the detected object
         self.image_service = self.create_service(
-            Float32,
-            '/detect_arrow',
+            ClassifyArrow,
+            '/classify_arrow',
             self.image_service_callback
         )
 
@@ -79,7 +79,7 @@ class ArrowDetector(Node):
     def image_service_callback(self, request, response):
         if not hasattr(self, 'current_frame'):
             self.get_logger().warn("No image received yet.")
-            response.data = 0.0
+            response.number = 0
             return response
 
         # Process the current frame using the model
@@ -87,7 +87,7 @@ class ArrowDetector(Node):
         prediction = predict(model, self.current_frame)
 
         # Return the prediction as a float
-        response.data = float(prediction)
+        response.number = int(prediction)
         predicted_class = {
             0: "Nothing detected",
             1: "Left arrow",
