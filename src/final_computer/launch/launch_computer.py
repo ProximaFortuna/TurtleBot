@@ -13,10 +13,6 @@ def generate_launch_description():
 
     robot_package_directory = get_package_share_directory('turtlebot3_bringup')
 
-    include_launch = IncludeLaunchDescription(
-        os.path.join(robot_package_directory, 'launch', 'camera_robot.launch.py')
-    )
-
     return LaunchDescription([
         Node(
             package='final_computer',
@@ -27,6 +23,5 @@ def generate_launch_description():
             package='final_computer',
             executable='telemetry_logger',
             name='telemetry_logger',
-        ),
-        include_launch
+        )
     ])
