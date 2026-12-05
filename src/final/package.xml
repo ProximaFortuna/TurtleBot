@@ -1,18 +1,53 @@
+
 <?xml version="1.0"?>
-<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd"
+  schematypens="http://www.w3.org/2001/XMLSchema"?>
+
 <package format="3">
+
   <name>final</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+
+  <description>
+    Distributed multimodal autonomous maze navigation using
+    LiDAR, odometry, and ResNet18 sign classification.
+  </description>
+
   <maintainer email="loganpurkiss@gmail.com">letrocitous</maintainer>
+  <maintainter email="mopel4x@gmail.com">Mopel</maintainer>
   <license>TODO: License declaration</license>
 
+  <!-- ROS2 build system -->
   <buildtool_depend>ament_cmake</buildtool_depend>
 
+  <!-- Custom service generation -->
+  <buildtool_depend>rosidl_default_generators</buildtool_depend>
+  <exec_depend>rosidl_default_runtime</exec_depend>
+  <member_of_group>rosidl_interface_packages</member_of_group>
+
+  <!-- ROS2 Python runtime -->
+  <exec_depend>rclpy</exec_depend>
+
+  <!-- Sensor, localization, and control messages -->
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>tf2_msgs</exec_depend>
+
+  <!-- Mathematical processing -->
+  <exec_depend>python3-numpy</exec_depend>
+
+  <!-- ROS2 launch infrastructure -->
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+
+  <!-- Package testing -->
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>
   </export>
+
 </package>
